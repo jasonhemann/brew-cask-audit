@@ -5,7 +5,10 @@ set -euo pipefail
 export LC_ALL=C
 export LANG=C
 
-need() { command -v "$1" >/dev/null 2>&1 || { echo "Missing dependency: $1" >&2; exit 1; }; }
+need() { command -v "$1" >/dev/null 2>&1 || {
+	echo "Missing dependency: $1" >&2
+	exit 1
+}; }
 
 need brew
 need gfind
@@ -35,63 +38,63 @@ SYMLINKED_FROM_CASKROOM_FILE="$OUT/apps_symlinked_from_caskroom.txt"
 REPORT_FILE="$OUT/REPORT.txt"
 
 line_count() {
-  local path="$1"
-  if [ -f "$path" ]; then
-    wc -l < "$path"
-  else
-    echo 0
-  fi
+	local path="$1"
+	if [ -f "$path" ]; then
+		wc -l <"$path"
+	else
+		echo 0
+	fi
 }
 
 apps_on_disk_count() {
-  if [ ! -f "$APPS_CSV" ]; then
-    echo 0
-    return
-  fi
+	if [ ! -f "$APPS_CSV" ]; then
+		echo 0
+		return
+	fi
 
-  local total
-  total="$(wc -l < "$APPS_CSV")"
-  if [ "$total" -gt 0 ]; then
-    echo "$((total - 1))"
-  else
-    echo 0
-  fi
+	local total
+	total="$(wc -l <"$APPS_CSV")"
+	if [ "$total" -gt 0 ]; then
+		echo "$((total - 1))"
+	else
+		echo 0
+	fi
 }
 
 write_report() {
-  {
-    echo "Installed casks (brew list --cask):           $(line_count "$INSTALLED_CASKS_FILE")"
-    echo "Installed casks missing/unavailable now:      $(line_count "$MISSING_INSTALLED_CASKS_FILE")"
-    echo "All casks (snapshot from taps):               $(line_count "$ALL_CASKS_FILE")"
-    echo "All casks - installed:                        $(line_count "$ALL_CASKS_MINUS_INSTALLED_FILE")"
-    echo
-    echo "Apps on disk (/Applications + ~/Applications): $(apps_on_disk_count)"
-    echo "Apps managed by installed casks (via JSON):   $(line_count "$MANAGED_APPS_FILE")"
-    echo "Apps NOT managed by installed casks:          $(line_count "$UNMANAGED_APPS_FILE")"
-    echo "Name-match missing-cask candidates:           $(line_count "$UNMANAGED_WITH_MISSING_CASK_FILE")"
-    echo
-    echo "Apps symlinked from Caskroom (diagnostic):    $(line_count "$SYMLINKED_FROM_CASKROOM_FILE")"
-    echo
-    echo "Key files:"
-    echo "  - $INSTALLED_CASKS_FILE"
-    echo "  - $MISSING_INSTALLED_CASKS_FILE"
-    echo "  - $ALL_CASKS_FILE"
-    echo "  - $ALL_CASKS_MINUS_INSTALLED_FILE"
-    echo "  - $APPS_CSV"
-    echo "  - $MANAGED_APPS_FILE"
-    echo "  - $UNMANAGED_APPS_FILE"
-    echo "  - $UNMANAGED_WITH_MISSING_CASK_FILE"
-    echo "  - $SYMLINKED_FROM_CASKROOM_FILE"
-  } > "$REPORT_FILE"
+	{
+		echo "Installed casks (brew list --cask):           $(line_count "$INSTALLED_CASKS_FILE")"
+		echo "Installed casks missing/unavailable now:      $(line_count "$MISSING_INSTALLED_CASKS_FILE")"
+		echo "All casks (snapshot from taps):               $(line_count "$ALL_CASKS_FILE")"
+		echo "All casks - installed:                        $(line_count "$ALL_CASKS_MINUS_INSTALLED_FILE")"
+		echo
+		echo "Apps on disk (/Applications + ~/Applications): $(apps_on_disk_count)"
+		echo "Apps managed by installed casks (via JSON):   $(line_count "$MANAGED_APPS_FILE")"
+		echo "Apps NOT managed by installed casks:          $(line_count "$UNMANAGED_APPS_FILE")"
+		echo "Name-match missing-cask candidates:           $(line_count "$UNMANAGED_WITH_MISSING_CASK_FILE")"
+		echo
+		echo "Apps symlinked from Caskroom (diagnostic):    $(line_count "$SYMLINKED_FROM_CASKROOM_FILE")"
+		echo
+		echo "Key files:"
+		echo "  - $INSTALLED_CASKS_FILE"
+		echo "  - $MISSING_INSTALLED_CASKS_FILE"
+		echo "  - $ALL_CASKS_FILE"
+		echo "  - $ALL_CASKS_MINUS_INSTALLED_FILE"
+		echo "  - $APPS_CSV"
+		echo "  - $MANAGED_APPS_FILE"
+		echo "  - $UNMANAGED_APPS_FILE"
+		echo "  - $UNMANAGED_WITH_MISSING_CASK_FILE"
+		echo "  - $SYMLINKED_FROM_CASKROOM_FILE"
+	} >"$REPORT_FILE"
 }
 
 REPORT_WRITTEN=0
 write_report_once() {
-  if [ "$REPORT_WRITTEN" -eq 1 ]; then
-    return 0
-  fi
-  REPORT_WRITTEN=1
-  write_report
+	if [ "$REPORT_WRITTEN" -eq 1 ]; then
+		return 0
+	fi
+	REPORT_WRITTEN=1
+	write_report
 }
 trap 'write_report_once' EXIT
 
@@ -99,24 +102,24 @@ trap 'write_report_once' EXIT
 # 1) Casks installed and all available casks (local, no network)
 # ---------------------------------------------------------------------
 
-if ! brew list --cask 2>/dev/null | gsort -u > "$INSTALLED_CASKS_FILE"; then
-  : > "$INSTALLED_CASKS_FILE"
+if ! brew list --cask 2>/dev/null | gsort -u >"$INSTALLED_CASKS_FILE"; then
+	: >"$INSTALLED_CASKS_FILE"
 fi
 
 # Enumerate casks by walking tapped repos. Many taps shard under Casks/** now.
 while IFS= read -r tap; do
-  tapdir="$(brew --repository "$tap" 2>/dev/null || true)"
-  [ -n "$tapdir" ] || continue
-  cdir="$tapdir/Casks"
-  [ -d "$cdir" ] || continue
-  # recursive, not maxdepth 1
-  gfind "$cdir" -type f -name '*.rb' -print
-done < <(brew tap 2>/dev/null || true) \
-| gsed 's#.*/##; s/\.rb$//' \
-| gsort -u > "$ALL_CASKS_FILE"
+	tapdir="$(brew --repository "$tap" 2>/dev/null || true)"
+	[ -n "$tapdir" ] || continue
+	cdir="$tapdir/Casks"
+	[ -d "$cdir" ] || continue
+	# recursive, not maxdepth 1
+	gfind "$cdir" -type f -name '*.rb' -print
+done < <(brew tap 2>/dev/null || true) |
+	gsed 's#.*/##; s/\.rb$//' |
+	gsort -u >"$ALL_CASKS_FILE"
 
-if ! gcomm -23 "$ALL_CASKS_FILE" "$INSTALLED_CASKS_FILE" > "$ALL_CASKS_MINUS_INSTALLED_FILE"; then
-  : > "$ALL_CASKS_MINUS_INSTALLED_FILE"
+if ! gcomm -23 "$ALL_CASKS_FILE" "$INSTALLED_CASKS_FILE" >"$ALL_CASKS_MINUS_INSTALLED_FILE"; then
+	: >"$ALL_CASKS_MINUS_INSTALLED_FILE"
 fi
 
 # ---------------------------------------------------------------------
@@ -125,64 +128,64 @@ fi
 
 HAS_MDLS=0
 if command -v mdls >/dev/null 2>&1; then
-  HAS_MDLS=1
+	HAS_MDLS=1
 fi
 
-echo "bundle_name,path,is_symlink,symlink_target,bundle_id" > "$APPS_CSV"
+echo "bundle_name,path,is_symlink,symlink_target,bundle_id" >"$APPS_CSV"
 
 scan_dir() {
-  local dir="$1"
-  [ -d "$dir" ] || return 0
+	local dir="$1"
+	[ -d "$dir" ] || return 0
 
-  while IFS= read -r -d '' app; do
-    local base name islink target bid
-    base="$(basename "$app")"
-    name="${base%.app}"
-    islink="no"
-    target=""
-    bid=""
+	while IFS= read -r -d '' app; do
+		local base name islink target bid
+		base="$(basename "$app")"
+		name="${base%.app}"
+		islink="no"
+		target=""
+		bid=""
 
-    if [ -L "$app" ]; then
-      islink="yes"
-      target="$(greadlink "$app" 2>/dev/null || true)"
-    fi
+		if [ -L "$app" ]; then
+			islink="yes"
+			target="$(greadlink "$app" 2>/dev/null || true)"
+		fi
 
-    if [ "$HAS_MDLS" -eq 1 ]; then
-      bid="$(mdls -name kMDItemCFBundleIdentifier "$app" 2>/dev/null \
-        | gsed -n 's/.*= "\(.*\)"/\1/p' || true)"
-    fi
+		if [ "$HAS_MDLS" -eq 1 ]; then
+			bid="$(mdls -name kMDItemCFBundleIdentifier "$app" 2>/dev/null |
+				gsed -n 's/.*= "\(.*\)"/\1/p' || true)"
+		fi
 
-    echo "${name},${app},${islink},${target},${bid}" >> "$APPS_CSV"
-  done < <(gfind "$dir" -maxdepth 1 -mindepth 1 -name "*.app" -print0)
+		echo "${name},${app},${islink},${target},${bid}" >>"$APPS_CSV"
+	done < <(gfind "$dir" -maxdepth 1 -mindepth 1 -name "*.app" -print0)
 }
 
 scan_dir "/Applications"
 scan_dir "$HOME/Applications"
 
-if ! gawk -F',' 'NR>1 { print $1 }' "$APPS_CSV" | gsort -u > "$ALL_APPS_NAMES_FILE"; then
-  : > "$ALL_APPS_NAMES_FILE"
+if ! gawk -F',' 'NR>1 { print $1 }' "$APPS_CSV" | gsort -u >"$ALL_APPS_NAMES_FILE"; then
+	: >"$ALL_APPS_NAMES_FILE"
 fi
 
 # ---------------------------------------------------------------------
 # 3) Determine which apps are managed by *installed casks* (robust + fast)
 # ---------------------------------------------------------------------
 
-: > "$MISSING_INSTALLED_CASKS_FILE"
-: > "$MANAGED_APPS_FILE"
+: >"$MISSING_INSTALLED_CASKS_FILE"
+: >"$MANAGED_APPS_FILE"
 
 INSTALLED_INFO_JSON_FILE="$OUT/installed_casks_info.json"
 INSTALLED_INFO_TOKENS_FILE="$OUT/installed_casks_info.tokens.txt"
-: > "$INSTALLED_INFO_TOKENS_FILE"
+: >"$INSTALLED_INFO_TOKENS_FILE"
 
 if [ -s "$INSTALLED_CASKS_FILE" ]; then
-  # One JSON call is much faster than N calls for N installed casks.
-  info_json="$(brew info --cask --json=v2 --installed 2>/dev/null || true)"
-  info_json_trimmed="$(printf '%s' "$info_json" | gsed 's/^[[:space:]]\+//; s/[[:space:]]\+$//')"
+	# One JSON call is much faster than N calls for N installed casks.
+	info_json="$(brew info --cask --json=v2 --installed 2>/dev/null || true)"
+	info_json_trimmed="$(printf '%s' "$info_json" | gsed 's/^[[:space:]]\+//; s/[[:space:]]\+$//')"
 
-  if [ -n "$info_json_trimmed" ] && [ "${info_json_trimmed#\{}" != "$info_json_trimmed" ]; then
-    printf '%s' "$info_json_trimmed" > "$INSTALLED_INFO_JSON_FILE"
+	if [ -n "$info_json_trimmed" ] && [ "${info_json_trimmed#\{}" != "$info_json_trimmed" ]; then
+		printf '%s' "$info_json_trimmed" >"$INSTALLED_INFO_JSON_FILE"
 
-    python3 - "$INSTALLED_INFO_JSON_FILE" "$MANAGED_APPS_FILE" "$INSTALLED_INFO_TOKENS_FILE" <<'PY'
+		python3 - "$INSTALLED_INFO_JSON_FILE" "$MANAGED_APPS_FILE" "$INSTALLED_INFO_TOKENS_FILE" <<'PY'
 import json
 import os
 import sys
@@ -227,24 +230,24 @@ with open(tokens_path, "w", encoding="utf-8") as fh:
         fh.write(token + "\n")
 PY
 
-    if [ -s "$INSTALLED_INFO_TOKENS_FILE" ]; then
-      gsort -u -o "$INSTALLED_INFO_TOKENS_FILE" "$INSTALLED_INFO_TOKENS_FILE"
-      if ! gcomm -23 "$INSTALLED_CASKS_FILE" "$INSTALLED_INFO_TOKENS_FILE" > "$MISSING_INSTALLED_CASKS_FILE"; then
-        cp "$INSTALLED_CASKS_FILE" "$MISSING_INSTALLED_CASKS_FILE"
-      fi
-    else
-      cp "$INSTALLED_CASKS_FILE" "$MISSING_INSTALLED_CASKS_FILE"
-    fi
-  else
-    cp "$INSTALLED_CASKS_FILE" "$MISSING_INSTALLED_CASKS_FILE"
-  fi
+		if [ -s "$INSTALLED_INFO_TOKENS_FILE" ]; then
+			gsort -u -o "$INSTALLED_INFO_TOKENS_FILE" "$INSTALLED_INFO_TOKENS_FILE"
+			if ! gcomm -23 "$INSTALLED_CASKS_FILE" "$INSTALLED_INFO_TOKENS_FILE" >"$MISSING_INSTALLED_CASKS_FILE"; then
+				cp "$INSTALLED_CASKS_FILE" "$MISSING_INSTALLED_CASKS_FILE"
+			fi
+		else
+			cp "$INSTALLED_CASKS_FILE" "$MISSING_INSTALLED_CASKS_FILE"
+		fi
+	else
+		cp "$INSTALLED_CASKS_FILE" "$MISSING_INSTALLED_CASKS_FILE"
+	fi
 fi
 
 gsort -u -o "$MANAGED_APPS_FILE" "$MANAGED_APPS_FILE"
 gsort -u -o "$MISSING_INSTALLED_CASKS_FILE" "$MISSING_INSTALLED_CASKS_FILE"
 
-if ! gcomm -23 "$ALL_APPS_NAMES_FILE" "$MANAGED_APPS_FILE" > "$UNMANAGED_APPS_FILE"; then
-  cp "$ALL_APPS_NAMES_FILE" "$UNMANAGED_APPS_FILE"
+if ! gcomm -23 "$ALL_APPS_NAMES_FILE" "$MANAGED_APPS_FILE" >"$UNMANAGED_APPS_FILE"; then
+	cp "$ALL_APPS_NAMES_FILE" "$UNMANAGED_APPS_FILE"
 fi
 
 # ---------------------------------------------------------------------
@@ -252,24 +255,24 @@ fi
 # ---------------------------------------------------------------------
 
 # Normalize apps-not-managed into token-ish form
-if ! gsed 's/[[:space:]]\+/-/g' "$UNMANAGED_APPS_FILE" \
-  | gtr '[:upper:]' '[:lower:]' \
-  | gsort -u > "$UNMANAGED_APPS_NORMALIZED_FILE"; then
-  : > "$UNMANAGED_APPS_NORMALIZED_FILE"
+if ! gsed 's/[[:space:]]\+/-/g' "$UNMANAGED_APPS_FILE" |
+	gtr '[:upper:]' '[:lower:]' |
+	gsort -u >"$UNMANAGED_APPS_NORMALIZED_FILE"; then
+	: >"$UNMANAGED_APPS_NORMALIZED_FILE"
 fi
 
 # Intersect with (all casks - installed casks) to find plausible “missing cask” candidates by name
-if ! gcomm -12 "$UNMANAGED_APPS_NORMALIZED_FILE" "$ALL_CASKS_MINUS_INSTALLED_FILE" > "$UNMANAGED_WITH_MISSING_CASK_FILE"; then
-  : > "$UNMANAGED_WITH_MISSING_CASK_FILE"
+if ! gcomm -12 "$UNMANAGED_APPS_NORMALIZED_FILE" "$ALL_CASKS_MINUS_INSTALLED_FILE" >"$UNMANAGED_WITH_MISSING_CASK_FILE"; then
+	: >"$UNMANAGED_WITH_MISSING_CASK_FILE"
 fi
 
 # ---------------------------------------------------------------------
 # 5) Keep the symlink-from-Caskroom list as a *diagnostic*, not ground truth
 # ---------------------------------------------------------------------
 
-if ! gawk -F',' 'NR>1 { if ($3=="yes" && $4 ~ /\/Caskroom\//) print $1 }' "$APPS_CSV" \
-  | gsort -u > "$SYMLINKED_FROM_CASKROOM_FILE"; then
-  : > "$SYMLINKED_FROM_CASKROOM_FILE"
+if ! gawk -F',' 'NR>1 { if ($3=="yes" && $4 ~ /\/Caskroom\//) print $1 }' "$APPS_CSV" |
+	gsort -u >"$SYMLINKED_FROM_CASKROOM_FILE"; then
+	: >"$SYMLINKED_FROM_CASKROOM_FILE"
 fi
 
 write_report_once

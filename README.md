@@ -71,4 +71,4 @@ Example:
 ## Inspired By
 
 - `kethomassen/cask-migrator` (conceptual prior art; this repo is standalone and audit-focused)
-- SuperUser discussion: “Script for reinstalling apps on macOS with brew cask”
+- SuperUser discussion: [Script for reinstalling apps on macOS with brew cask](https://superuser.com/questions/1466441/script-for-reinstalling-apps-on-macos-with-brew-cask)
